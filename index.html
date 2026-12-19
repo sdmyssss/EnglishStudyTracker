@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>英語基礎マラソン＆薬袋式ビューア</title>
+  <meta name="theme-color" content="#14181f" />
+  <style>
+    :root {
+      --bg: #0f1318;
+      --card: #171d26;
+      --card-2: #1e2632;
+      --text: #e6edf3;
+      --muted: #9aa7b8;
+      --accent: #6ea8fe;
+      --accent-2: #4fd1c5;
+      --warn: #f6ad55;
+      --border: #2a3444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 19, 24, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+    h1 { font-size: 16px; margin: 0; font-weight: 700; }
+    .tabs {
+      display: flex;
+      gap: 6px;
+      max-width: 860px;
+      margin: 10px auto 0;
+      overflow-x: auto;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab.active {
+      background: var(--accent);
+      color: #0b1017;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    main {
+      max-width: 860px;
+      margin: 16px auto;
+      padding: 0 16px 64px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 13px;
+      color: var(--accent-2);
+      font-weight: 700;
+      margin: 0 0 8px;
+      letter-spacing: 0.03em;
+    }
+    .big {
+      font-size: 20px;
+      font-weight: 700;
+      margin: 0 0 6px;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #0b1017;
+      border-color: var(--accent);
+      font-weight: 700;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-right: 4px;
+      margin-bottom: 4px;
+    }
+    .list-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-item:last-child { border-bottom: none; }
+    .list-item.done .item-main { opacity: 0.48; text-decoration: line-through; }
+    input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    input[type="number"] {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 14px;
+      width: 90px;
+    }
+    .unit-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+    }
+    .chip.pair {
+      border-color: rgba(246, 173, 85, 0.55);
+      color: var(--warn);
+    }
+    .note-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(79, 209, 197, 0.08);
+      border: 1px solid rgba(79, 209, 197, 0.25);
+      font-size: 12.5px;
+      color: var(--text);
+    }
+    .hidden { display: none; }
+    .bar {
+      height: 8px;
+      background: var(--card-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+    .bar > div {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      transition: width 0.25s ease;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-top">
+      <h1>英語基礎マラソン＆薬袋式ビューア</h1>
+      <span class="muted" id="progressSummary">0 / 0</span>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="today">今日</button>
+      <button class="tab" data-tab="yellow">黄リー教 (159)</button>
+      <button class="tab" data-tab="practice">実践演習 (80)</button>
+      <button class="tab" data-tab="vocab">薬袋式 (232)</button>
+      <button class="tab" data-tab="settings">設定/バックアップ</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TODAY -->
+    <section id="tab-today">
+      <div class="card">
+        <div class="card-title">薬袋式英単語：次にやるDay（暗記シート完全対応）</div>
+        <div id="todayVocab"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">黄リー教マラソン：次にやるDay</div>
+        <div id="todayYellow"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">復習可能な「徹底反復練習」（黄リー教 完了レッスン連動）</div>
+        <div id="unlockedTetsuhan" class="muted">まだ完了レッスンがありません。</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">実践演習マラソン：次にやるDay（Phase 2〜3）</div>
+        <div id="todayPractice"></div>
+      </div>
+    </section>
+
+    <!-- YELLOW -->
+    <section id="tab-yellow" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="card-title">黄リー教マラソン2025（全159日）</div>
+            <div class="muted" id="yellowBarText"></div>
+          </div>
+          <button id="jumpYellowBtn">未完了へスクロール</button>
+        </div>
+        <div class="bar"><div id="yellowBar" style="width:0%"></div></div>
+      </div>
+      <div class="card" id="yellowList"></div>
+    </section>
+
+    <!-- PRACTICE -->
+    <section id="tab-practice" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="card-title">実践演習マラソン2025（全80日）</div>
+            <div class="muted" id="practiceBarText"></div>
+          </div>
+        </div>
+        <div class="bar"><div id="practiceBar" style="width:0%"></div></div>
+      </div>
+      <div class="card" id="practiceList"></div>
+    </section>
+
+    <!-- VOCAB -->
+    <section id="tab-vocab" class="hidden">
+      <div class="card">
+        <div class="row">
+          <div>
+            <div class="card-title">薬袋式英単語暗記法（全232日・8周目以降すべて2ユニットずつ）</div>
+            <div class="muted" id="vocabBarText"></div>
+          </div>
+          <div class="row">
+            <input type="number" id="vocabJumpInput" min="1" max="232" placeholder="Day番号" />
+            <button id="jumpVocabInputBtn">指定Dayへ</button>
+            <button id="jumpVocabBtn">未完了へ</button>
+          </div>
+        </div>
+        <div class="bar"><div id="vocabBar" style="width:0%"></div></div>
+      </div>
+      <div class="card" id="vocabList"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <div class="card-title">バックアップ / 復元（JSON）</div>
+        <p class="muted">進捗は端末の localStorage に保存されます。日付には縛られず「何日目が終わったか」だけを記録します。</p>
+        <div class="row">
+          <button class="primary" id="exportBtn">進捗をJSONでダウンロード</button>
+          <label style="border:1px solid var(--border);background:var(--card-2);padding:8px 12px;border-radius:10px;font-size:13px;cursor:pointer;">
+            JSONを読み込む <input type="file" id="importFile" accept=".json" style="display:none;" />
+          </label>
+          <button id="resetBtn">全進捗リセット</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'eigokiso_tracker_v2';
+    const DEFAULT_STATE = {
+      yellowDone: [],
+      practiceDone: [],
+      vocabDone: []
+    };
+
+    let DATA = { yellow: [], practice: [], vocab: [] };
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+
+    function getCompletedLessons() {
+      const doneSet = new Set(state.yellowDone);
+      const lessons = new Set();
+      for (const item of DATA.yellow) {
+        if (!item.is_tetsuhan && doneSet.has(item.day) && item.lesson) {
+          lessons.add(item.lesson);
+        }
+      }
+      return lessons;
+    }
+
+    function renderVocabChips(v) {
+      return v.units.map(u => `<span class="chip ${u.is_pair ? 'pair' : ''}" title="${u.lap}周目">${u.label}</span>`).join('');
+    }
+
+    function renderToday() {
+      // Vocab (Day-based, no calendar dependency)
+      const doneV = new Set(state.vocabDone);
+      const nextV = DATA.vocab.find(x => !doneV.has(x.day));
+      const elV = document.getElementById('todayVocab');
+      if (!nextV) {
+        elV.innerHTML = '<div class="big">薬袋式（全232日）完了！</div>';
+      } else {
+        elV.innerHTML = `
+          <div class="row">
+            <div>
+              <div class="big">Day ${nextV.day} / 232</div>
+              <div class="muted">全 ${nextV.units.length} 枠（オレンジ枠は2ユニット分）</div>
+            </div>
+            <button class="primary" onclick="toggleVocab(${nextV.day})">完了にする</button>
+          </div>
+          <div class="unit-chips">${renderVocabChips(nextV)}</div>
+          ${nextV.has_sentence_practice ? `
+            <div class="note-box">
+              <strong>4周目以降の追加練習：</strong>
+              例文の和訳中の赤字の日本語を見て英語に直す／例文を見て和訳を言う
+            </div>
+          ` : ''}
+        `;
+      }
+
+      // Yellow
+      const doneY = new Set(state.yellowDone);
+      const nextY = DATA.yellow.find(x => !doneY.has(x.day));
+      const elY = document.getElementById('todayYellow');
+      if (!nextY) {
+        elY.innerHTML = '<div class="big">黄リー教マラソン完了！</div>';
+      } else {
+        elY.innerHTML = `
+          <div class="row">
+            <div>
+              <div class="big">Day ${nextY.day} <span class="pill">${nextY.kind || ''}</span></div>
+              <div>${nextY.topic} ${nextY.section ? '／ ' + nextY.section : ''}</div>
+              <div class="muted">${[nextY.question, nextY.problem, nextY.column].filter(Boolean).join(' ・ ')}</div>
+            </div>
+            <button class="primary" onclick="toggleYellow(${nextY.day})">完了にする</button>
+          </div>
+        `;
+      }
+
+      // Unlocked Tetsuhan
+      const completedLessons = getCompletedLessons();
+      const tetsuhanItems = DATA.yellow.filter(x => x.is_tetsuhan);
+      const unlocked = tetsuhanItems.filter(x => {
+        if (!x.lesson) return completedLessons.size > 0;
+        return completedLessons.has(x.lesson);
+      });
+      const elT = document.getElementById('unlockedTetsuhan');
+      if (unlocked.length === 0) {
+        elT.innerHTML = '<div class="muted">L1などの本編Dayを完了すると、対応する「徹反」がここに表示されます。</div>';
+      } else {
+        const recent = unlocked.slice(-8).reverse();
+        elT.innerHTML = recent.map(x => `
+          <div class="list-item ${doneY.has(x.day) ? 'done' : ''}">
+            <input type="checkbox" ${doneY.has(x.day) ? 'checked' : ''} onchange="toggleYellow(${x.day})" />
+            <div class="item-main">
+              <strong>Day ${x.day}（${x.kind}）</strong> ${x.topic}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Practice
+      const doneP = new Set(state.practiceDone);
+      const nextP = DATA.practice.find(x => !doneP.has(x.day));
+      const elP = document.getElementById('todayPractice');
+      if (!nextP) {
+        elP.innerHTML = '<div class="big">実践演習マラソン完了！</div>';
+      } else {
+        elP.innerHTML = `
+          <div class="row">
+            <div>
+              <div class="big">Day ${nextP.day} <span class="pill">${nextP.phase}</span></div>
+              <div>${nextP.section}（${nextP.range}）</div>
+            </div>
+            <button class="primary" onclick="togglePractice(${nextP.day})">完了にする</button>
+          </div>
+        `;
+      }
+    }
+
+    function renderLists() {
+      const doneY = new Set(state.yellowDone);
+      document.getElementById('yellowBarText').textContent = `${doneY.size} / ${DATA.yellow.length} 完了`;
+      document.getElementById('yellowBar').style.width = `${(doneY.size / Math.max(1, DATA.yellow.length)) * 100}%`;
+      document.getElementById('yellowList').innerHTML = DATA.yellow.map(x => `
+        <div class="list-item ${doneY.has(x.day) ? 'done' : ''}" id="y-day-${x.day}">
+          <input type="checkbox" ${doneY.has(x.day) ? 'checked' : ''} onchange="toggleYellow(${x.day})" />
+          <div class="item-main">
+            <strong>Day ${x.day}</strong> <span class="pill">${x.kind || ''}</span> ${x.topic}
+            <div class="muted">${[x.section, x.question, x.problem, x.column].filter(Boolean).join(' ・ ')}</div>
+          </div>
+        </div>
+      `).join('');
+
+      const doneP = new Set(state.practiceDone);
+      document.getElementById('practiceBarText').textContent = `${doneP.size} / ${DATA.practice.length} 完了`;
+      document.getElementById('practiceBar').style.width = `${(doneP.size / Math.max(1, DATA.practice.length)) * 100}%`;
+      document.getElementById('practiceList').innerHTML = DATA.practice.map(x => `
+        <div class="list-item ${doneP.has(x.day) ? 'done' : ''}">
+          <input type="checkbox" ${doneP.has(x.day) ? 'checked' : ''} onchange="togglePractice(${x.day})" />
+          <div class="item-main">
+            <strong>Day ${x.day}</strong> <span class="pill">${x.phase}</span> ${x.section}（${x.range}）
+          </div>
+        </div>
+      `).join('');
+
+      const doneV = new Set(state.vocabDone);
+      document.getElementById('vocabBarText').textContent = `${doneV.size} / ${DATA.vocab.length} 完了`;
+      document.getElementById('vocabBar').style.width = `${(doneV.size / Math.max(1, DATA.vocab.length)) * 100}%`;
+      document.getElementById('vocabList').innerHTML = DATA.vocab.map(x => `
+        <div class="list-item ${doneV.has(x.day) ? 'done' : ''}" id="v-day-${x.day}">
+          <input type="checkbox" ${doneV.has(x.day) ? 'checked' : ''} onchange="toggleVocab(${x.day})" />
+          <div class="item-main" style="width:100%;">
+            <strong>Day ${x.day}</strong>
+            <div class="unit-chips">${renderVocabChips(x)}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      const totalDone = state.yellowDone.length + state.practiceDone.length + state.vocabDone.length;
+      const totalAll = DATA.yellow.length + DATA.practice.length + DATA.vocab.length;
+      document.getElementById('progressSummary').textContent = `${totalDone} / ${totalAll}`;
+      renderToday();
+      renderLists();
+    }
+
+    window.toggleYellow = function(day) {
+      const idx = state.yellowDone.indexOf(day);
+      if (idx >= 0) state.yellowDone.splice(idx, 1);
+      else state.yellowDone.push(day);
+      saveState();
+    };
+
+    window.togglePractice = function(day) {
+      const idx = state.practiceDone.indexOf(day);
+      if (idx >= 0) state.practiceDone.splice(idx, 1);
+      else state.practiceDone.push(day);
+      saveState();
+    };
+
+    window.toggleVocab = function(day) {
+      const idx = state.vocabDone.indexOf(day);
+      if (idx >= 0) state.vocabDone.splice(idx, 1);
+      else state.vocabDone.push(day);
+      saveState();
+    };
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.tab;
+        document.querySelectorAll('main > section').forEach(sec => {
+          sec.classList.toggle('hidden', sec.id !== 'tab-' + target);
+        });
+      });
+    });
+
+    document.getElementById('jumpYellowBtn').addEventListener('click', () => {
+      const done = new Set(state.yellowDone);
+      const next = DATA.yellow.find(x => !done.has(x.day));
+      if (next) document.getElementById('y-day-' + next.day)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    document.getElementById('jumpVocabBtn').addEventListener('click', () => {
+      const done = new Set(state.vocabDone);
+      const next = DATA.vocab.find(x => !done.has(x.day));
+      if (next) document.getElementById('v-day-' + next.day)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    document.getElementById('jumpVocabInputBtn').addEventListener('click', () => {
+      const n = Number(document.getElementById('vocabJumpInput').value);
+      if (n >= 1 && n <= DATA.vocab.length) {
+        document.getElementById('v-day-' + n)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'eigokiso-progress.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        state = { ...structuredClone(DEFAULT_STATE), ...parsed };
+        saveState();
+      } catch {
+        alert('JSONの読み込みに失敗しました');
+      }
+    });
+
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      if (confirm('全進捗をリセットしますか？')) {
+        state = structuredClone(DEFAULT_STATE);
+        saveState();
+      }
+    });
+
+    fetch('./data.json')
+      .then(r => r.json())
+      .then(d => { DATA = d; renderAll(); })
+      .catch(() => {
+        document.getElementById('todayVocab').innerHTML = '<div class="muted">data.json の読み込みに失敗しました。ローカルサーバーまたは GitHub Pages 経由で開いてください。</div>';
+      });
+  </script>
+</body>
+</html>
