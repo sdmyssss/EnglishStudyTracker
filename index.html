@@ -211,7 +211,7 @@
     <!-- TODAY -->
     <section id="tab-today">
       <div class="card">
-        <div class="card-title">薬袋式英単語暗記法：次にやるDay</div>
+        <div class="card-title">薬袋式英単語暗記法：次にやるUnit</div>
         <div id="todayVocab"></div>
       </div>
 
@@ -265,12 +265,12 @@
       <div class="card">
         <div class="row">
           <div>
-            <div class="card-title">薬袋式英単語暗記法（全232日）</div>
+            <div class="card-title">薬袋式英単語暗記法（全232Unit）</div>
             <div class="muted" id="vocabBarText"></div>
           </div>
           <div class="row">
             <input type="number" id="vocabJumpInput" min="1" max="232" placeholder="Day番号" />
-            <button id="jumpVocabInputBtn">指定Dayへ</button>
+            <button id="jumpVocabInputBtn">指定Unitへ</button>
             <button id="jumpVocabBtn">未完了へ</button>
           </div>
         </div>
@@ -342,7 +342,7 @@
       const nextV = DATA.vocab.find(x => !doneV.has(x.day));
       const elV = document.getElementById('todayVocab');
       if (!nextV) {
-        elV.innerHTML = '<div class="big">薬袋式（全232日）完了！</div>';
+        elV.innerHTML = '<div class="big">薬袋式（全232Unit）完了！</div>';
       } else {
         elV.innerHTML = `
           <div class="row">
@@ -367,7 +367,7 @@
       const nextY = DATA.yellow.find(x => !doneY.has(x.day));
       const elY = document.getElementById('todayYellow');
       if (!nextY) {
-        elY.innerHTML = '<div class="big">黄リー教マラソン完了！</div>';
+        elY.innerHTML = '<div class="big">黄リー教マラソン完走！</div>';
       } else {
         elY.innerHTML = `
           <div class="row">
@@ -408,7 +408,7 @@
       const nextP = DATA.practice.find(x => !doneP.has(x.day));
       const elP = document.getElementById('todayPractice');
       if (!nextP) {
-        elP.innerHTML = '<div class="big">実践演習マラソン完了！</div>';
+        elP.innerHTML = '<div class="big">実践演習マラソン完走！</div>';
       } else {
         elP.innerHTML = `
           <div class="row">
