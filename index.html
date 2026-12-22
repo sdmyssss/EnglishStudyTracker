@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>黄リー教マラソン＆薬袋式英単語暗記法ビューア</title>
+  <title>英語基礎マラソン＆薬袋式ビューア</title>
   <meta name="theme-color" content="#14181f" />
   <style>
     :root {
@@ -195,14 +195,14 @@
 <body>
   <header>
     <div class="header-top">
-      <h1>黄リー教マラソン＆薬袋式英単語暗記法ビューア</h1>
+      <h1>英語基礎マラソン＆薬袋式ビューア</h1>
       <span class="muted" id="progressSummary">0 / 0</span>
     </div>
     <div class="tabs" role="tablist">
       <button class="tab active" data-tab="today">今日</button>
-      <button class="tab" data-tab="yellow">黄リー教＆徹反 (159)</button>
+      <button class="tab" data-tab="yellow">黄リー教 (159)</button>
       <button class="tab" data-tab="practice">実践演習 (80)</button>
-      <button class="tab" data-tab="vocab">薬袋式英単語暗記法 (232)</button>
+      <button class="tab" data-tab="vocab">薬袋式 (232)</button>
       <button class="tab" data-tab="settings">設定/バックアップ</button>
     </div>
   </header>
@@ -211,7 +211,7 @@
     <!-- TODAY -->
     <section id="tab-today">
       <div class="card">
-        <div class="card-title">薬袋式英単語暗記法：次にやるDay</div>
+        <div class="card-title">薬袋式英単語：次にやるDay（暗記シート完全対応）</div>
         <div id="todayVocab"></div>
       </div>
 
@@ -226,7 +226,7 @@
       </div>
 
       <div class="card">
-        <div class="card-title">実践演習マラソン：次にやるDay</div>
+        <div class="card-title">実践演習マラソン：次にやるDay（Phase 2〜3）</div>
         <div id="todayPractice"></div>
       </div>
     </section>
@@ -236,7 +236,7 @@
       <div class="card">
         <div class="row">
           <div>
-            <div class="card-title">黄リー教マラソン2025（全159日：終了目標2027/7/18）</div>
+            <div class="card-title">黄リー教マラソン2025（全159日）</div>
             <div class="muted" id="yellowBarText"></div>
           </div>
           <button id="jumpYellowBtn">未完了へスクロール</button>
@@ -251,7 +251,7 @@
       <div class="card">
         <div class="row">
           <div>
-            <div class="card-title">実践演習マラソン2025（全80日：終了目標2027/11/14）</div>
+            <div class="card-title">実践演習マラソン2025（全80日）</div>
             <div class="muted" id="practiceBarText"></div>
           </div>
         </div>
@@ -265,7 +265,7 @@
       <div class="card">
         <div class="row">
           <div>
-            <div class="card-title">薬袋式英単語暗記法（全232日：終了目標2027/9/5）</div>
+            <div class="card-title">薬袋式英単語暗記法（全232日・8周目以降すべて2ユニットずつ）</div>
             <div class="muted" id="vocabBarText"></div>
           </div>
           <div class="row">
@@ -296,7 +296,7 @@
   </main>
 
   <script>
-    const STORAGE_KEY = 'english_study_tracker';
+    const STORAGE_KEY = 'eigokiso_tracker_v2';
     const DEFAULT_STATE = {
       yellowDone: [],
       practiceDone: [],
@@ -320,14 +320,6 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
     }
-
-    function getCompletedLessons() {
-      const doneSet = new Set(state.yellowDone);
-      const lessons = new Set();
-      for (const item of DATA.yellow) {
-        if (!item.is_tetsuhan && doneSet.has(item.day) && item.lesson) {
-          lessons.add(item.lesson);
-        }
       }
       return lessons;
     }
@@ -342,7 +334,7 @@
       const nextV = DATA.vocab.find(x => !doneV.has(x.day));
       const elV = document.getElementById('todayVocab');
       if (!nextV) {
-        elV.innerHTML = '<div class="big">薬袋式英単語暗記法（全232日）完了！</div>';
+        elV.innerHTML = '<div class="big">薬袋式（全232日）完了！</div>';
       } else {
         elV.innerHTML = `
           <div class="row">
@@ -367,7 +359,7 @@
       const nextY = DATA.yellow.find(x => !doneY.has(x.day));
       const elY = document.getElementById('todayYellow');
       if (!nextY) {
-        elY.innerHTML = '<div class="big">黄リー教マラソン完走！</div>';
+        elY.innerHTML = '<div class="big">黄リー教マラソン完了！</div>';
       } else {
         elY.innerHTML = `
           <div class="row">
@@ -381,19 +373,17 @@
         `;
       }
 
-      // Unlocked Tetsuhan
-      const completedLessons = getCompletedLessons();
+      // Unlocked Tetsuhan (unlocked once the preceding main lesson Day is completed)
       const tetsuhanItems = DATA.yellow.filter(x => x.is_tetsuhan);
       const unlocked = tetsuhanItems.filter(x => {
-        if (!x.lesson) return completedLessons.size > 0;
-        return completedLessons.has(x.lesson);
+        if (!x.unlock_after_day) return false;
+        return doneY.has(x.unlock_after_day);
       });
       const elT = document.getElementById('unlockedTetsuhan');
       if (unlocked.length === 0) {
-        elT.innerHTML = '<div class="muted">L1などの本編Dayを完了すると、対応する「徹反」がここに表示されます。</div>';
+        elT.innerHTML = '<div class="muted">本編Dayを完了すると、対応する「徹反」がここに表示されます。</div>';
       } else {
-        const recent = unlocked.slice(-8).reverse();
-        elT.innerHTML = recent.map(x => `
+        elT.innerHTML = unlocked.map(x => `
           <div class="list-item ${doneY.has(x.day) ? 'done' : ''}">
             <input type="checkbox" ${doneY.has(x.day) ? 'checked' : ''} onchange="toggleYellow(${x.day})" />
             <div class="item-main">
@@ -408,7 +398,7 @@
       const nextP = DATA.practice.find(x => !doneP.has(x.day));
       const elP = document.getElementById('todayPractice');
       if (!nextP) {
-        elP.innerHTML = '<div class="big">実践演習マラソン完走！</div>';
+        elP.innerHTML = '<div class="big">実践演習マラソン完了！</div>';
       } else {
         elP.innerHTML = `
           <div class="row">
