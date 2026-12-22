@@ -374,10 +374,9 @@
       }
 
       // Unlocked Tetsuhan (unlocked once the preceding main lesson Day is completed)
-      const tetsuhanItems = DATA.yellow.filter(x => x.is_tetsuhan);
+      const tetsuhanItems = (DATA.yellow || []).filter(x => x && x.is_tetsuhan);
       const unlocked = tetsuhanItems.filter(x => {
-        if (!x.unlock_after_day) return false;
-        return doneY.has(x.unlock_after_day);
+        return typeof x.unlock_after_day === 'number' && doneY.has(x.unlock_after_day);
       });
       const elT = document.getElementById('unlockedTetsuhan');
       if (unlocked.length === 0) {
@@ -453,11 +452,16 @@
     }
 
     function renderAll() {
-      const totalDone = state.yellowDone.length + state.practiceDone.length + state.vocabDone.length;
-      const totalAll = DATA.yellow.length + DATA.practice.length + DATA.vocab.length;
-      document.getElementById('progressSummary').textContent = `${totalDone} / ${totalAll}`;
-      renderToday();
-      renderLists();
+      try {
+        const totalDone = (state.yellowDone || []).length + (state.practiceDone || []).length + (state.vocabDone || []).length;
+        const totalAll = (DATA.yellow || []).length + (DATA.practice || []).length + (DATA.vocab || []).length;
+        const sumEl = document.getElementById('progressSummary');
+        if (sumEl) sumEl.textContent = `${totalDone} / ${totalAll}`;
+        renderToday();
+        renderLists();
+      } catch (err) {
+        console.error(err);
+      }
     }
 
     window.toggleYellow = function(day) {
@@ -541,11 +545,20 @@
       }
     });
 
-    fetch('./data.json')
-      .then(r => r.json())
-      .then(d => { DATA = d; renderAll(); })
-      .catch(() => {
-        document.getElementById('todayVocab').innerHTML = '<div class="muted">data.json の読み込みに失敗しました。ローカルサーバーまたは GitHub Pages 経由で開いてください。</div>';
+    fetch('./data.json', { cache: 'no-store' })
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(d => {
+        DATA = d || { yellow: [], practice: [], vocab: [] };
+        renderAll();
+      })
+      .catch(err => {
+        const el = document.getElementById('todayVocab');
+        if (el) {
+          el.innerHTML = '<div class="muted">data.json の読み込みに失敗しました（' + String(err) + '）。</div>';
+        }
       });
   </script>
 </body>
