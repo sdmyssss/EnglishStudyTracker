@@ -178,6 +178,11 @@
       color: var(--text);
     }
     .hidden { display: none; }
+    .chip[aria-pressed="true"] { background: var(--accent-2); border-color: var(--accent-2); color: #0b1017; font-weight: 700; }
+    button.chip { min-height: 44px; min-width: 44px; }
+    button:disabled { opacity: 0.4; cursor: default; }
+    summary { cursor: pointer; padding: 8px 0; }
+    #undoBar { position: fixed; left: 16px; right: 16px; bottom: 16px; max-width: 500px; margin: 0 auto; }
     .bar {
       height: 8px;
       background: var(--card-2);
@@ -294,13 +299,15 @@
       </div>
     </section>
   </main>
+  <div id="undoBar" class="card row hidden"><span id="undoText"></span><button id="undoBtn">元に戻す</button></div>
 
   <script>
     const STORAGE_KEY = 'eigokiso_tracker_v2';
     const DEFAULT_STATE = {
       yellowDone: [],
       practiceDone: [],
-      vocabDone: []
+      vocabDone: [],
+      tapped: {}
     };
 
     let DATA = { yellow: [], practice: [], vocab: [] };
@@ -325,6 +332,50 @@
       return v.units.map(u => `<span class="chip ${u.is_pair ? 'pair' : ''}" title="${u.lap}周目">${u.label}</span>`).join('');
     }
 
+    function yellowItems(x) {
+      if (x.is_tetsuhan) return x.topic.split('・');
+      const range = x.topic.match(/§.*$/);
+      const rest = [x.section, x.question, x.problem, x.column].filter(Boolean).flatMap(t => t.split(/\s+/));
+      const items = (range ? ['本文 ' + range[0]] : []).concat(rest);
+      return items.length ? items : ['本文'];
+    }
+
+    // タップ式のチップと、全部タップすると押せる完了ボタン
+    function tapBlock(key, chips, onDone) {
+      const on = new Set(state.tapped[key] || []);
+      const left = chips.filter((c, i) => !on.has(i)).length;
+      return `
+        <div class="unit-chips">${chips.map((c, i) => `<button class="chip ${c.cls || ''}" aria-pressed="${on.has(i)}" onclick="tapChip('${key}',${i})">${c.label}</button>`).join('')}</div>
+        <p><button class="primary" ${left ? 'disabled' : ''} onclick="${onDone}">${left ? 'あと' + left + '個タップ' : '完了にする'}</button></p>`;
+    }
+
+    // 解放済みの徹反を「範囲」にまとめる
+    function reviewSummary(unlocked) {
+      const parse = x => {
+        const q = [], c = [];
+        x.topic.split('・').forEach(part => {
+          if (part.startsWith('Chapter5')) q.push(...(part.slice(8).match(/\d+/g) || []).map(Number));
+          const m = part.match(/^Chapter6 (\d+)-(\d+)(?:～(\d+)-(\d+))?/);
+          if (m) for (let n = +m[2]; n <= +(m[4] || m[2]); n++) c.push(m[1] + '-' + n);
+        });
+        return { q, c };
+      };
+      const all = DATA.yellow.filter(x => x.is_tetsuhan).flatMap(x => parse(x).c);
+      const got = unlocked.map(parse);
+      const ranges = (values, order) => {
+        const idx = [...new Set(values.map(order))].sort((a, b) => a - b);
+        const out = [];
+        idx.forEach(i => {
+          const last = out[out.length - 1];
+          if (last && last[1] === i - 1) last[1] = i; else out.push([i, i]);
+        });
+        return out;
+      };
+      const q = ranges(got.flatMap(g => g.q), n => n).map(([a, b]) => a === b ? `質問${a}` : `質問${a}～${b}`);
+      const c = ranges(got.flatMap(g => g.c), v => all.indexOf(v)).map(([a, b]) => a === b ? all[a] : `${all[a]}～${all[b]}`);
+      return `<div class="big">Chapter5：${q.join('、') || 'なし'}</div><div class="big">Chapter6：${c.join('、') || 'なし'}</div>`;
+    }
+
     function renderToday() {
       // Vocab (Day-based, no calendar dependency)
       const doneV = new Set(state.vocabDone);
@@ -339,9 +390,8 @@
               <div class="big">Day ${nextV.day} / 232</div>
               <div class="muted">全 ${nextV.units.length} 枠（オレンジ枠は2ユニット分）</div>
             </div>
-            <button class="primary" onclick="toggleVocab(${nextV.day})">完了にする</button>
           </div>
-          <div class="unit-chips">${renderVocabChips(nextV)}</div>
+          ${tapBlock('v' + nextV.day, nextV.units.map(u => ({ label: u.label, cls: u.is_pair ? 'pair' : '' })), `completeDay('vocabDone',${nextV.day},'v${nextV.day}')`)}
           ${nextV.has_sentence_practice ? `
             <div class="note-box">
               <strong>4周目以降の追加練習：</strong>
@@ -359,14 +409,9 @@
         elY.innerHTML = '<div class="big">黄リー教マラソン完了！</div>';
       } else {
         elY.innerHTML = `
-          <div class="row">
-            <div>
-              <div class="big">Day ${nextY.day} <span class="pill">${nextY.kind || ''}</span></div>
-              <div>${nextY.topic} ${nextY.section ? '／ ' + nextY.section : ''}</div>
-              <div class="muted">${[nextY.question, nextY.problem, nextY.column].filter(Boolean).join(' ・ ')}</div>
-            </div>
-            <button class="primary" onclick="toggleYellow(${nextY.day})">完了にする</button>
-          </div>
+          <div class="big">Day ${nextY.day} <span class="pill">${nextY.kind || ''}</span></div>
+          ${nextY.is_tetsuhan ? '' : `<div>${nextY.topic}</div>`}
+          ${tapBlock('y' + nextY.day, yellowItems(nextY).map(label => ({ label })), `completeDay('yellowDone',${nextY.day},'y${nextY.day}')`)}
         `;
       }
 
@@ -379,14 +424,15 @@
       if (unlocked.length === 0) {
         elT.innerHTML = '<div class="muted">本編Dayを完了すると、対応する「徹反」がここに表示されます。</div>';
       } else {
-        elT.innerHTML = unlocked.map(x => `
+        const wasOpen = elT.querySelector('details')?.open;
+        elT.innerHTML = reviewSummary(unlocked) + `<details ${wasOpen ? 'open' : ''}><summary>詳しく見る（${unlocked.length}件）</summary>` + unlocked.map(x => `
           <div class="list-item ${doneY.has(x.day) ? 'done' : ''}">
             <input type="checkbox" ${doneY.has(x.day) ? 'checked' : ''} onchange="toggleYellow(${x.day})" />
             <div class="item-main">
               <strong>Day ${x.day}（${x.kind}）</strong> ${x.topic}
             </div>
           </div>
-        `).join('');
+        `).join('') + '</details>';
       }
 
       // Practice
@@ -402,7 +448,7 @@
               <div class="big">Day ${nextP.day} <span class="pill">${nextP.phase}</span></div>
               <div>${nextP.section}（${nextP.range}）</div>
             </div>
-            <button class="primary" onclick="togglePractice(${nextP.day})">完了にする</button>
+            <button class="primary" onclick="completeDay('practiceDone',${nextP.day})">完了にする</button>
           </div>
         `;
       }
@@ -481,6 +527,34 @@
       else state.vocabDone.push(day);
       saveState();
     };
+
+    window.tapChip = function(key, i) {
+      const on = new Set(state.tapped[key] || []);
+      on.has(i) ? on.delete(i) : on.add(i);
+      state.tapped[key] = [...on];
+      saveState();
+    };
+
+    let undo = null, undoTimer;
+    window.completeDay = function(list, day, key) {
+      if (state[list].includes(day)) return;
+      undo = { list, day };
+      state[list].push(day);
+      saveState();
+      document.getElementById('undoText').textContent = `Day ${day} を完了しました`;
+      document.getElementById('undoBar').classList.remove('hidden');
+      clearTimeout(undoTimer);
+      undoTimer = setTimeout(() => document.getElementById('undoBar').classList.add('hidden'), 8000);
+    };
+    document.getElementById('undoBtn').addEventListener('click', () => {
+      if (!undo) return;
+      state[undo.list] = state[undo.list].filter(d => d !== undo.day);
+      undo = null;
+      document.getElementById('undoBar').classList.add('hidden');
+      saveState();
+    });
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(console.error);
 
     // Tabs
     document.querySelectorAll('.tab').forEach(btn => {
