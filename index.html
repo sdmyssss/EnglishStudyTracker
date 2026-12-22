@@ -320,9 +320,6 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       renderAll();
     }
-      }
-      return lessons;
-    }
 
     function renderVocabChips(v) {
       return v.units.map(u => `<span class="chip ${u.is_pair ? 'pair' : ''}" title="${u.lap}周目">${u.label}</span>`).join('');
